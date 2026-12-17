@@ -219,7 +219,7 @@ rl.on('line', (line) => {
       fail(message.id, -32002, 'session not found')
       return
     }
-    if (!['default', 'acceptEdits', 'plan', 'bypassPermissions', 'fullAccess'].includes(modeId)) {
+    if (!['default', 'acceptEdits', 'plan', 'auto', 'dontAsk', 'bypassPermissions', 'fullAccess'].includes(modeId)) {
       fail(message.id, -32602, `unsupported mode: ${modeId}`)
       return
     }

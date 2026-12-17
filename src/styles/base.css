@@ -27,6 +27,23 @@
   --red: #ff7a6b;
   --rose: #ff8fa3;
   --sand: #f0d9a0;
+  /* 语义化表面：浅色主题会整体反转这些叠层，而不是逐个组件改色。 */
+  --fill-1: rgba(255, 255, 255, 0.03);
+  --fill-2: rgba(255, 255, 255, 0.045);
+  --fill-3: rgba(255, 255, 255, 0.07);
+  --fill-4: rgba(255, 255, 255, 0.12);
+  --scrim: rgba(4, 6, 4, 0.68);
+  --sheet-top: #181d17;
+  --sheet-bottom: #111410;
+  --sheet-glow: rgba(214, 242, 91, 0.07);
+  --nav-bg: rgba(11, 13, 11, 0.86);
+  --dock-fade: rgba(11, 13, 11, 0.92);
+  --code-bg: rgba(7, 9, 7, 0.72);
+  --run-card-bg: linear-gradient(165deg, #1b2019 0%, #131711 58%, #0f120e 100%);
+  --lime-grad: var(--lime-grad);
+  --lime-grad-2: linear-gradient(160deg, #e5fb82 0%, #d3ef52 100%);
+  --orange-grad: linear-gradient(90deg, #ff9a6b, var(--orange));
+  --lime-hover: #ecff9a;
   --font-sans: 'Noto Sans SC Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif;
   --font-serif: 'Noto Serif SC Variable', 'Songti SC', 'STSong', 'SimSun', serif;
   --font-mono: 'JetBrains Mono Variable', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
@@ -34,6 +51,133 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   color-scheme: dark;
+}
+
+/* --------------------------------- 多主题 --------------------------------- */
+/* 只覆盖设计 token；组件里的深色半透明叠层在三种深色主题下都成立。 */
+
+:root[data-theme='midnight'] {
+  --bg: #070a12;
+  --bg-2: #0b1020;
+  --panel: #10162a;
+  --panel-2: #151d36;
+  --panel-3: #1b2442;
+  --text: #e8edf8;
+  --text-soft: #b9c3da;
+  --muted: #8d99b5;
+  --dim: #626d88;
+  --line: rgba(220, 232, 255, 0.09);
+  --line-strong: rgba(220, 232, 255, 0.17);
+  --lime: #7fd4ff;
+  --lime-ink: #04121a;
+  --lime-soft: rgba(127, 212, 255, 0.1);
+}
+
+:root[data-theme='ember'] {
+  --bg: #0e0a08;
+  --bg-2: #14100c;
+  --panel: #191410;
+  --panel-2: #211a14;
+  --panel-3: #2a211a;
+  --text: #f4ecdf;
+  --text-soft: #d0c3af;
+  --muted: #a19582;
+  --dim: #746a5b;
+  --line: rgba(245, 235, 220, 0.09);
+  --line-strong: rgba(245, 235, 220, 0.17);
+  --lime: #ffb45c;
+  --lime-ink: #1a0e02;
+  --lime-soft: rgba(255, 180, 92, 0.1);
+}
+
+/* 浅色主题：反转半透明叠层与弹层表面，同时保留纸面卡片和信号色。 */
+
+:root[data-theme='paper'] {
+  color-scheme: light;
+  --bg: #f5f1e6;
+  --bg-2: #efe9d9;
+  --panel: #fffdf7;
+  --panel-2: #f6f1e4;
+  --panel-3: #ece5d3;
+  --paper: #fffdf7;
+  --paper-dim: #f0ebdc;
+  --ink: #14180f;
+  --text: #1a1f16;
+  --text-soft: #3d4637;
+  --muted: #646c5c;
+  --dim: #8a9182;
+  --line: rgba(20, 24, 16, 0.12);
+  --line-strong: rgba(20, 24, 16, 0.22);
+  --lime: #5c7600;
+  --lime-ink: #fbffef;
+  --lime-soft: rgba(92, 118, 0, 0.12);
+  --orange: #b5491f;
+  --orange-soft: rgba(181, 73, 31, 0.12);
+  --blue: #2f5fa8;
+  --green: #2c7a45;
+  --red: #b03a2e;
+  --rose: #a83a55;
+  --sand: #8a6a1f;
+  --fill-1: rgba(20, 24, 16, 0.035);
+  --fill-2: rgba(20, 24, 16, 0.055);
+  --fill-3: rgba(20, 24, 16, 0.08);
+  --fill-4: rgba(20, 24, 16, 0.13);
+  --scrim: rgba(80, 74, 58, 0.38);
+  --sheet-top: #fffdf7;
+  --sheet-bottom: #f4eee0;
+  --sheet-glow: rgba(120, 150, 20, 0.08);
+  --nav-bg: rgba(245, 241, 230, 0.9);
+  --dock-fade: rgba(245, 241, 230, 0.94);
+  --code-bg: rgba(20, 24, 16, 0.06);
+  --run-card-bg: linear-gradient(165deg, #ffffff 0%, #f6f1e4 58%, #ece5d3 100%);
+  --lime-grad: linear-gradient(180deg, var(--lime), var(--lime));
+  --lime-grad-2: linear-gradient(160deg, var(--lime), var(--lime));
+  --orange-grad: linear-gradient(90deg, var(--orange), var(--orange));
+  --lime-hover: #3f5600;
+}
+
+:root[data-theme='mist'] {
+  color-scheme: light;
+  --bg: #eef2f4;
+  --bg-2: #e6edf1;
+  --panel: #fbfdfe;
+  --panel-2: #eff4f7;
+  --panel-3: #e2eaef;
+  --paper: #fbfdfe;
+  --paper-dim: #e7edf1;
+  --ink: #101820;
+  --text: #16222b;
+  --text-soft: #364852;
+  --muted: #5c6d78;
+  --dim: #84949e;
+  --line: rgba(14, 26, 34, 0.12);
+  --line-strong: rgba(14, 26, 34, 0.22);
+  --lime: #1f6f8b;
+  --lime-ink: #f4fbff;
+  --lime-soft: rgba(31, 111, 139, 0.12);
+  --orange: #a84a22;
+  --orange-soft: rgba(168, 74, 34, 0.12);
+  --blue: #2b5f9e;
+  --green: #2b7350;
+  --red: #a83a34;
+  --rose: #9c3c5c;
+  --sand: #7a6320;
+  --fill-1: rgba(14, 26, 34, 0.035);
+  --fill-2: rgba(14, 26, 34, 0.055);
+  --fill-3: rgba(14, 26, 34, 0.08);
+  --fill-4: rgba(14, 26, 34, 0.13);
+  --scrim: rgba(60, 72, 82, 0.38);
+  --sheet-top: #fbfdfe;
+  --sheet-bottom: #eef3f6;
+  --sheet-glow: rgba(40, 120, 160, 0.07);
+  --nav-bg: rgba(238, 243, 246, 0.9);
+  --dock-fade: rgba(238, 243, 246, 0.94);
+  --code-bg: rgba(14, 26, 34, 0.06);
+  --run-card-bg: linear-gradient(165deg, #ffffff 0%, #eff4f7 58%, #e2eaef 100%);
+  --lime-grad: linear-gradient(180deg, var(--lime), var(--lime));
+  --lime-grad-2: linear-gradient(160deg, var(--lime), var(--lime));
+  --orange-grad: linear-gradient(90deg, var(--orange), var(--orange));
+  --lime-hover: #15546a;
 }
 
 *,
@@ -334,7 +478,7 @@ pre,
 }
 
 .icon-btn--ghost:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-3);
   color: var(--text);
 }
 
@@ -433,7 +577,7 @@ pre,
   border-radius: 10px;
   border: 1px solid var(--line);
   color: var(--text-soft);
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--fill-1);
 }
 
 .text-link--button:disabled {
@@ -598,7 +742,7 @@ pre,
 }
 
 .rich-text a:hover {
-  color: #ecff9a;
+  color: var(--lime-hover);
   text-decoration-color: var(--lime);
 }
 
@@ -643,7 +787,7 @@ pre,
   margin-top: 3px;
   border-radius: 4px;
   border: 1px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill-2);
   color: var(--lime-ink);
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -699,7 +843,7 @@ pre,
 }
 
 .rich-text th {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill-2);
   color: var(--text);
   font-weight: 650;
   white-space: nowrap;
@@ -729,9 +873,9 @@ pre,
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--fill-3);
   border-radius: 11px;
-  background: rgba(7, 9, 7, 0.72);
+  background: var(--code-bg);
 }
 
 .code-block__head {
@@ -740,8 +884,8 @@ pre,
   justify-content: space-between;
   gap: 8px;
   padding: 4px 5px 4px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid var(--fill-3);
+  background: var(--fill-1);
 }
 
 .code-block__lang {
@@ -764,7 +908,7 @@ pre,
   padding: 0 8px;
   border-radius: 7px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill-2);
   color: var(--text-soft);
   font-size: 9.5px;
   font-weight: 650;
@@ -837,7 +981,7 @@ pre,
 }
 
 .btn--signal {
-  background: linear-gradient(180deg, #e0f878, #cfec50);
+  background: var(--lime-grad);
   color: var(--lime-ink);
   box-shadow: 0 10px 24px -12px rgba(214, 242, 91, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
@@ -850,12 +994,12 @@ pre,
 
 .btn--outline {
   border-color: var(--line-strong);
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--fill-1);
   color: var(--text);
 }
 
 .btn--outline:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-3);
 }
 
 .btn--ghost {
@@ -865,7 +1009,7 @@ pre,
 }
 
 .btn--ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-2);
   color: var(--text);
 }
 
@@ -955,7 +1099,7 @@ pre,
   inset: 0;
   width: 100%;
   height: 100%;
-  background: rgba(4, 6, 4, 0.68);
+  background: var(--scrim);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   animation: backdrop-in 0.25s ease both;
@@ -980,11 +1124,11 @@ pre,
   overflow-y: auto;
   padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
   border-radius: 26px 26px 0 0;
-  border-top: 1px solid rgba(236, 240, 222, 0.16);
+  border-top: 1px solid var(--line-strong);
   background:
-    radial-gradient(420px 220px at 90% 0%, rgba(214, 242, 91, 0.07), transparent 70%),
-    linear-gradient(180deg, #181d17 0%, #111410 100%);
-  box-shadow: 0 -30px 60px -20px rgba(0, 0, 0, 0.65);
+    radial-gradient(420px 220px at 90% 0%, var(--sheet-glow), transparent 70%),
+    linear-gradient(180deg, var(--sheet-top) 0%, var(--sheet-bottom) 100%);
+  box-shadow: 0 -30px 60px -20px rgba(0, 0, 0, 0.35);
   animation: sheet-up 0.36s var(--ease-out) both;
   scrollbar-width: none;
 }
@@ -1000,7 +1144,7 @@ pre,
   width: 38px;
   height: 4px;
   border-radius: 999px;
-  background: rgba(236, 240, 222, 0.24);
+  background: var(--line-strong);
   margin: 0 auto 14px;
 }
 
@@ -1131,7 +1275,7 @@ pre,
   padding: 0 13px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--fill-1);
   color: var(--text-soft);
   font-size: 13px;
   font-weight: 550;

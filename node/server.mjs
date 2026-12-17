@@ -32,6 +32,8 @@ import {
 import { getDriver, listAgents, normalizeAgentId } from './lib/agent.mjs'
 import { normalizePermissionMode, PERMISSION_MODES } from './lib/permission.mjs'
 import { reconcileInterruptedThreads, runningTurns } from './lib/threadState.mjs'
+import { sliceFromEnd } from './lib/threadPage.mjs'
+import { normalizeChatMode, promptForChatMode } from './lib/chatMode.mjs'
 import { sameTailnetUser } from './lib/tailscale.mjs'
 import { APP_VERSION } from './lib/version.mjs'
 
@@ -58,6 +60,7 @@ let pairCodeDigits = ''
 let seq = 0
 let currentAgentId = normalizeAgentId(store.agent) || 'codebuddy'
 let modelsCache = { agentId: null, models: [] }
+let pairCodeFixed = false
 
 /* --------------------------------- 工具函数 -------------------------------- */
 
@@ -874,10 +877,7 @@ wss.on('connection', (ws, req) => {
               text: message.role === 'user' ? message.text : undefined,
               blocks: message.role === 'assistant' ? [{ id: `${message.id}-text`, kind: 'text', text: message.text }] : undefined,
             }))
-            const total = allMessages.length
-            const end = Math.max(0, total - offset)
-            const start = limit ? Math.max(0, end - limit) : 0
-            const pageMessages = allMessages.slice(start, end)
+            const { items: pageMessages, page } = sliceFromEnd(allMessages, { limit, offset })
             send(ws, {
               type: 'thread',
               projectId,
@@ -889,9 +889,7 @@ wss.on('connection', (ws, req) => {
                 history: true,
                 updatedAt: history.updatedAt,
                 messages: pageMessages,
-                ...(limit
-                  ? { page: { total, offset, limit: pageMessages.length, hasMore: start > 0 } }
-                  : {}),
+                ...(limit ? { page } : {}),
               },
               history: {
                 title: history.title,
@@ -1099,6 +1097,8 @@ function startTurn(ws, message) {
   const requestId = String(message.requestId || nextId('r'))
   const permissionMode = normalizePermissionMode(message.permissionMode, message.allowWrite)
   const allowWrite = permissionMode !== 'ask'
+  const chatMode = normalizeChatMode(message.chatMode)
+  const cliPrompt = promptForChatMode(chatMode, text)
   const requestedSessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
   const model = String(message.model || '')
   const availableModels = cachedModels()
@@ -1201,6 +1201,7 @@ function startTurn(ws, message) {
     resumed: Boolean(thread.sessionId),
     allowWrite,
     permissionMode,
+    chatMode,
     sessionId: thread.sessionId,
     model: turnModel,
   })
@@ -1311,10 +1312,11 @@ function startTurn(ws, message) {
     hasText = false
     const run = driver().runTurn({
       project,
-      prompt: text,
+      prompt: cliPrompt,
       sessionId: useResume ? thread.sessionId : null,
       allowWrite,
       permissionMode,
+      chatMode,
       model: turnModel,
       onEvent: handleEvent,
       onPermissionRequest: (request) =>
@@ -1493,7 +1495,20 @@ function localAddresses() {
 }
 
 function makePairCode() {
-  pairCodeDigits = String(randomInt(100000, 1000000))
+  const argCode = process.argv.slice(2).find((item) => item.startsWith('--pair-code='))
+  const requested = String(
+    process.env.CB_PAIR_CODE || (argCode ? argCode.slice('--pair-code='.length) : ''),
+  ).replace(/\D/g, '')
+  if (requested.length === 6) {
+    pairCodeDigits = requested
+    pairCodeFixed = true
+  } else {
+    pairCodeFixed = false
+    if (requested || process.env.CB_PAIR_CODE || argCode) {
+      console.warn('  ! 配对码必须是 6 位数字（CB_PAIR_CODE 或 --pair-code=123456），已改用随机配对码')
+    }
+    pairCodeDigits = String(randomInt(100000, 1000000))
+  }
   pairCode = `${pairCodeDigits.slice(0, 3)} ${pairCodeDigits.slice(3)}`
 }
 
@@ -1529,7 +1544,7 @@ async function main() {
       '  │  AgentDock · 桌面节点已启动                  │',
       '  └──────────────────────────────────────────────┘',
       '',
-      `  配对码：${pairCode}`,
+      `  配对码：${pairCode}${pairCodeFixed ? '（固定）' : ''}`,
       '',
       '  手机打开下面任一地址（同一 Wi-Fi / Tailscale）：',
       ...addresses.map((ip) => `    http://${ip}:${PORT}`),
@@ -1542,7 +1557,9 @@ async function main() {
       `  识别到 ${projectsCache.length} 个真实空间，Agent：${driverLabel()}，CLI：${driver().resolveEntry() ? '已找到' : '未找到'}`,
       `  模型：${fallbackModel}`,
       '',
-      '  配对码每次启动都会更换；手机配对后 token 保存在本地。',
+      pairCodeFixed
+        ? '  配对码由 CB_PAIR_CODE / --pair-code 固定；手机配对后 token 保存在本地。'
+        : '  配对码每次启动都会更换；手机配对后 token 保存在本地。',
       '  Ctrl+C 停止节点。',
       '',
     ]

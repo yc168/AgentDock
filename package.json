@@ -1,7 +1,8 @@
 {
   "name": "agentdock",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.9",
+  "license": "MIT",
   "type": "module",
   "description": "AgentDock — 手机上的编码 Agent 指挥舱（CodeBuddy / Codex / OpenCode，真实局域网节点 + 高保真原型）",
   "scripts": {

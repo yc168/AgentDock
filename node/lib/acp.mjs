@@ -1,5 +1,6 @@
 import { resolveCliEntry, spawnCli, killTree } from './cli.mjs'
 import { acpModeFor, normalizePermissionMode } from './permission.mjs'
+import { acpModeForChat } from './chatMode.mjs'
 
 /**
  * ACP（Agent Client Protocol）方式的 CLI 驱动。
@@ -72,7 +73,7 @@ export function toolOutputText(update) {
   return contentText(update?.rawOutput) || contentText(update?.content) || ''
 }
 
-export function runTurn({ project, prompt, sessionId, allowWrite, permissionMode, model, onEvent, onPermissionRequest }) {
+export function runTurn({ project, prompt, sessionId, allowWrite, permissionMode, chatMode = 'execute', model, onEvent, onPermissionRequest }) {
   const entry = resolveCliEntry()
   if (!entry) {
     return {
@@ -100,7 +101,7 @@ export function runTurn({ project, prompt, sessionId, allowWrite, permissionMode
   let stderrTail = ''
   let nonJsonWarned = false
   let phase = 'init'
-  let currentModeId = acpModeFor(normalizePermissionMode(permissionMode, allowWrite))
+  let currentModeId = acpModeForChat(chatMode, normalizePermissionMode(permissionMode, allowWrite))
   let currentSessionId = sessionId || null
   let actualModel = null
   let seq = 0
@@ -499,11 +500,14 @@ export function runTurn({ project, prompt, sessionId, allowWrite, permissionMode
     stop: () => {
       if (settled) return
       stopped = true
+      // 先按 ACP 规范通知 CLI 取消这一轮，再结束进程；后台服务不会继续跑。
+      if (currentSessionId) send({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId: currentSessionId } })
       finish({ ok: false, stopped: true, error: '已停止这一轮。', sessionId: currentSessionId })
     },
     /** 本轮进行中切换权限档位（例如确认窗里直接开启完全访问）；在会话就绪后立即下发 session/set_mode。 */
     setPermissionMode: async (mode) => {
       if (settled) throw new Error('本轮已结束，无法切换权限模式。')
+      if (chatMode !== 'execute') throw new Error('计划/问答模式下不能切换权限档位，请先切回执行模式。')
       const modeId = acpModeFor(normalizePermissionMode(mode, false))
       currentModeId = modeId
       if (phase === 'prompting' && currentSessionId) {

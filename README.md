@@ -38,6 +38,10 @@ AgentDock 是一个**可交互的高保真 Web 原型**：手机端 App 界面 +
 - **会话与模型**：按会话选择模型、读取本地历史会话并续聊、`session/load` 恢复、每轮结束记录会话 id。
 - **断线重连**：自动退避重连，恢复运行中的轮次、流式内容与未决确认；节点重启后未完成的消息明确标记为已中断。
 - **项目能力**：空间分组与备注、收藏置顶、真实 `git diff` 查看、项目信息面板、Diff 审查。
+- **项目详情**：项目卡片信息按钮打开全屏详情（概览 / 文件 / 会话），可收藏、备注、看 Diff，点历史会话直达对话。
+- **对话三模式**：计划 / 执行 / 问答，默认执行；计划只分析不改文件，问答只读回答，模式随消息下发并持久化。
+- **执行中引导**：本轮运行时可在「排队 / 引导」之间选择；引导会打断当前轮次，立即在同一会话里发送你的消息继续对话。
+- **历史会话分页**：历史会话先读最近 5 条，上滑到顶部再每次加载 10 条更早消息，阅读位置不跳。
 - **技能快捷使用**：合并各 Agent 的全局技能与当前项目技能，插入草稿后再发送。
 - **离线可用**：演示模式不请求任何外部接口；字体随构建打包；APK 内置全部静态资源。
 
@@ -69,11 +73,14 @@ npm.cmd run dev
 
 ```powershell
 npm.cmd run node
+# 可选：固定配对码（不设置则每次启动随机）
+# $env:CB_PAIR_CODE='168987'; npm.cmd run node
+# 或：node node/server.mjs --pair-code=168987
 ```
 
 首次运行会生成 `~/.codebuddy-pocket/node.json`（token 哈希、模型、按会话的模型偏好、空间备注/收藏、当前 Agent 驱动），终端会打印：
 
-- **6 位配对码**（每次启动随机，重启即更换）
+- **6 位配对码**（默认每次启动随机，重启即更换；可用 `CB_PAIR_CODE` 或 `--pair-code` 固定）
 - **手机访问地址**（例如 `http://192.168.10.139:8787`）
 - **识别到的真实空间数量**与当前 Agent / 模型
 
@@ -87,7 +94,7 @@ netsh advfirewall firewall add rule name="AgentDock 8787" dir=in action=allow pr
 
 - **浏览器**：手机和电脑在同一 Wi-Fi，直接打开终端打印的 `http://<电脑IP>:8787`，填写 6 位配对码。
 - **APK**：安装 `release/AgentDock-v<版本>.apk`（当前版本见 `package.json`）→「我的」→「连接真实节点」→ 填地址和配对码。也可以点开节点终端里的配对链接或扫二维码（`agentdock://pair?host=…&code=…`），地址与配对码会自动填好；配对成功的地址会进入「最近节点」。
-- 使用 Tailscale 时地址填 `100.x.y.z:8787` 或 MagicDNS 名称即可跨网络访问。
+- 使用 Tailscale 时地址填 `100.x.y.z:8787` 或 MagicDNS 名称即可跨网络访问；同一 Tailscale 账户的设备可留空配对码直接连接（节点校验来源设备 UserID，共享设备除外；`CB_TRUST_TAILNET=0` 可关闭）。
 
 配对成功后手机保存明文 token（localStorage），节点只保存其 SHA-256；之后 WebSocket 每次握手都用 token 认证。
 
@@ -121,7 +128,7 @@ npm.cmd run smoke
 仓库自带纯 Java 的 Android 原生壳（`android/`），不依赖 AndroidX / Kotlin：WebView 通过 `http://appassets.androidplatform.net/` 虚拟域名读取内置资源，静态页面无需网络；配对后通过局域网 WebSocket 连接桌面节点。
 
 ```powershell
-npm.cmd run build:apk        # 构建 Web → 同步资源 → 签名打包 release/AgentDock-v1.0.0.apk
+npm.cmd run build:apk        # 构建 Web → 同步资源 → 签名打包 release/AgentDock-v1.0.8.apk
 npm.cmd run build:apk:debug  # debug 变体（applicationId 带 .debug 后缀）
 npm.cmd run sync:android    # 只把现有 dist/ 同步到 android/app/src/main/assets/www/
 ```

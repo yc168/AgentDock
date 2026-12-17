@@ -45,7 +45,7 @@ export function LiveApp({
   })
   const [pairOpen, setPairOpen] = useState(false)
   const [focusSignal, setFocusSignal] = useState(0)
-  const [seedPrompt, setSeedPrompt] = useState<{ text: string; projectId: string; at: number } | null>(null)
+  const [seedPrompt, setSeedPrompt] = useState<{ text: string; projectId: string; at: number; sessionId?: string } | null>(null)
 
   useEffect(() => {
     if (pairSeed) setPairOpen(true)
@@ -106,12 +106,16 @@ export function LiveApp({
   }
 
   const openChat = useCallback(
-    (projectId?: string, prompt?: string) => {
+    (projectId?: string, prompt?: string, sessionId?: string) => {
       const requestedId = projectId ?? activeProject?.id ?? ''
       const chosen = api.projects.find((item) => item.id === requestedId && item.exists !== false)
       if (chosen) selectProject(chosen.id)
-      // 只有目标空间真实存在时才注入草稿，避免草稿落进 fallback 选中的别的项目。
-      setSeedPrompt(prompt && chosen ? { text: prompt, projectId: chosen.id, at: Date.now() } : null)
+      // 只有目标空间真实存在时才注入草稿/会话，避免落进 fallback 选中的别的项目。
+      setSeedPrompt(
+        chosen && (prompt || sessionId)
+          ? { text: prompt ?? '', projectId: chosen.id, at: Date.now(), ...(sessionId ? { sessionId } : {}) }
+          : null,
+      )
       api.haptic(6)
       setTab('chat')
       setFocusSignal((value) => value + 1)
@@ -235,7 +239,7 @@ export function LiveApp({
               {tab === 'projects' && (
                 <LiveProjects
                   api={api}
-                  onOpenProject={openChat}
+                  onOpenProject={(projectId, sessionId) => openChat(projectId, undefined, sessionId)}
                   onOpenPair={() => {
                     api.haptic(8)
                     setPairOpen(true)

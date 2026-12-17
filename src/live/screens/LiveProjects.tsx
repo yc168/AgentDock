@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronDown, FolderOpen, FolderX, GitBranch, PencilLine, RefreshCw, Search, Star, Terminal, X } from 'lucide-react'
+import { Check, ChevronDown, FolderOpen, FolderX, GitBranch, Info, PencilLine, RefreshCw, Search, Star, Terminal, X } from 'lucide-react'
 import { ProjectMark, Sheet, SheetClose, Stagger } from '../../components/ui'
 import type { LiveProject } from '../types'
 import { relativeOf } from '../format'
 import type { LiveApi } from '../useLive'
+import { LiveProjectDetail } from './LiveProjectDetail'
 
 type FilterId = 'all' | 'active' | 'favorite' | 'changed' | 'noted'
 
@@ -24,6 +25,7 @@ function SpaceCard({
   running,
   favoriteBusy,
   onOpen,
+  onInfo,
   onToggleFavorite,
   onEditNote,
 }: {
@@ -31,6 +33,7 @@ function SpaceCard({
   running: boolean
   favoriteBusy: boolean
   onOpen: () => void
+  onInfo: () => void
   onToggleFavorite: () => void
   onEditNote: () => void
 }) {
@@ -87,6 +90,15 @@ function SpaceCard({
         <div className="space-card__side">
           <button
             type="button"
+            className="space-card__fav"
+            aria-label={`查看 ${project.name} 的详情`}
+            title="项目详情"
+            onClick={onInfo}
+          >
+            <Info size={15} strokeWidth={2} />
+          </button>
+          <button
+            type="button"
             className={`space-card__fav ${project.favorite ? 'is-on' : ''}`}
             aria-label={project.favorite ? `取消收藏 ${project.name}` : `收藏 ${project.name} 并置顶`}
             aria-pressed={Boolean(project.favorite)}
@@ -116,13 +128,14 @@ export function LiveProjects({
   onOpenPair,
 }: {
   api: LiveApi
-  onOpenProject: (projectId: string) => void
+  onOpenProject: (projectId: string, sessionId?: string) => void
   onOpenPair: () => void
 }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterId>('all')
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const [editing, setEditing] = useState<LiveProject | null>(null)
+  const [detail, setDetail] = useState<LiveProject | null>(null)
   const [noteDraft, setNoteDraft] = useState('')
   const [savingNote, setSavingNote] = useState(false)
   const [favoriteBusyId, setFavoriteBusyId] = useState<string | null>(null)
@@ -309,6 +322,10 @@ export function LiveProjects({
                         running={Boolean(api.busyByProject[project.id])}
                         favoriteBusy={favoriteBusyId === project.id}
                         onToggleFavorite={() => toggleFavorite(project)}
+                        onInfo={() => {
+                          api.haptic(6)
+                          setDetail(project)
+                        }}
                         onOpen={() => {
                           if (project.exists === false) return
                           onOpenProject(project.id)
@@ -366,6 +383,19 @@ export function LiveProjects({
         <span>{api.node?.host ?? 'DESKTOP NODE'}</span>
         空间按当前 Agent 驱动（CodeBuddy / Codex / OpenCode）扫描
       </p>
+
+      {detail && (
+        <LiveProjectDetail
+          project={api.projects.find((item) => item.id === detail.id) ?? detail}
+          api={api}
+          onClose={() => setDetail(null)}
+          onOpenChat={(sessionId) => {
+            const projectId = detail.id
+            setDetail(null)
+            onOpenProject(projectId, sessionId)
+          }}
+        />
+      )}
 
       <Sheet open={Boolean(editing)} onClose={() => setEditing(null)} title="空间备注">
         <div className="sheet__head">

@@ -176,7 +176,7 @@
   border-radius: 17px;
   border: 1px solid var(--line-strong);
   background: linear-gradient(180deg, rgba(28, 33, 27, 0.94), rgba(18, 22, 17, 0.94));
-  box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.95), inset 0 1px 0 var(--fill-2);
   transition: border-color 0.2s;
 }
 
@@ -212,7 +212,7 @@
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  background: linear-gradient(180deg, #e0f878, #cfec50);
+  background: var(--lime-grad);
   color: var(--lime-ink);
   box-shadow: 0 8px 18px -10px rgba(214, 242, 91, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition: transform 0.16s;
@@ -231,7 +231,7 @@
   width: 34px;
   height: 34px;
   border-radius: 11px;
-  background: rgba(255, 255, 255, 0.045);
+  background: var(--fill-2);
   color: var(--text-soft);
   box-shadow: none;
 }
@@ -272,7 +272,7 @@
   padding: 4px 5px 4px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.055);
+  background: var(--fill-2);
   font-family: var(--font-mono);
   font-size: 9.5px;
   color: var(--text-soft);
@@ -311,7 +311,7 @@
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  background: linear-gradient(180deg, #e0f878, #cfec50);
+  background: var(--lime-grad);
   color: var(--lime-ink);
   box-shadow: 0 8px 18px -10px rgba(214, 242, 91, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition: transform 0.16s;
@@ -331,8 +331,8 @@
   padding: 15px 16px 14px;
   border-radius: 22px;
   border: 1px solid var(--line-strong);
-  background: linear-gradient(165deg, #1b2019 0%, #131711 58%, #0f120e 100%);
-  box-shadow: 0 28px 46px -30px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: var(--run-card-bg);
+  box-shadow: 0 28px 46px -30px rgba(0, 0, 0, 0.95), inset 0 1px 0 var(--fill-2);
 }
 
 .run-card--waiting {
@@ -364,7 +364,7 @@
 }
 
 .run-card--rejected .run-card__glow {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.07), transparent 68%);
+  background: radial-gradient(circle, var(--fill-3), transparent 68%);
 }
 
 .run-card__top {
@@ -418,7 +418,7 @@
 }
 
 .run-pill--rejected {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-3);
   border-color: var(--line-strong);
   color: var(--text-soft);
 }
@@ -482,7 +482,7 @@
   height: 3px;
   margin-bottom: 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--fill-3);
   overflow: hidden;
 }
 
@@ -583,11 +583,11 @@
 }
 
 .run-step--wait .run-step__meta {
-  color: #e08d70;
+  color: var(--orange);
 }
 
 .run-step--failed .run-step__meta {
-  color: #e08d70;
+  color: var(--orange);
 }
 
 .run-step--active .run-step__meta {
@@ -643,13 +643,13 @@
   padding: 10px 12px;
   border-radius: 17px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.026);
+  background: var(--fill-1);
   text-align: left;
   transition: background 0.2s, border-color 0.2s, transform 0.16s;
 }
 
 .subrun:hover {
-  background: rgba(255, 255, 255, 0.045);
+  background: var(--fill-2);
   border-color: var(--line-strong);
 }
 
@@ -703,7 +703,7 @@
   display: block;
   height: 3px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--fill-3);
   overflow: hidden;
 }
 
@@ -772,7 +772,7 @@
   font-weight: 600;
   line-height: 1.5;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-2);
 }
 
 .pcard__state--active {

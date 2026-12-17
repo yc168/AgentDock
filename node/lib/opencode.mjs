@@ -5,6 +5,7 @@ import path from 'node:path'
 import { killTree, spawnCli } from './cli.mjs'
 import { normalizePermissionMode } from './permission.mjs'
 import { guessToolName, permissionOptions, toolOutputText } from './acp.mjs'
+import { opencodeModeForChat } from './chatMode.mjs'
 
 /**
  * OpenCode CLI 驱动（Agent Client Protocol，`opencode acp`）。
@@ -377,7 +378,7 @@ export function buildChildConfigContent(cwd) {
   return JSON.stringify(content)
 }
 
-export function runTurn({ project, prompt, sessionId, allowWrite, permissionMode, model, onEvent, onPermissionRequest }) {
+export function runTurn({ project, prompt, sessionId, allowWrite, permissionMode, chatMode = 'execute', model, onEvent, onPermissionRequest }) {
   const entry = resolveEntry()
   if (!entry) {
     return {
@@ -795,6 +796,28 @@ export function runTurn({ project, prompt, sessionId, allowWrite, permissionMode
       }
       if (settled) return
 
+      // 对话三模式：OpenCode 的 ACP 用 mode 配置项（build / plan）。
+      const modeOption = (sessionResult?.configOptions || []).find((item) => item && item.id === 'mode')
+      if (modeOption) {
+        const available = (modeOption.options || []).map((item) => item && item.value).filter(Boolean)
+        const wantedMode = opencodeModeForChat(chatMode, String(modeOption.currentValue || 'build'), available)
+        if (wantedMode && wantedMode !== modeOption.currentValue) {
+          try {
+            await request('session/set_config_option', {
+              sessionId: currentSessionId,
+              configId: 'mode',
+              value: wantedMode,
+            })
+          } catch (error) {
+            finish({ ok: false, error: `切换对话模式失败：${error.message}`, sessionId: currentSessionId })
+            return
+          }
+        }
+      } else if (chatMode !== 'execute') {
+        console.warn('[opencode] 当前 CLI 没有 mode 配置项，计划/问答模式只靠提示词约束。')
+      }
+      if (settled) return
+
       emit({ type: 'init', sessionId: currentSessionId, model: actualModel || model || null, cwd: project.path })
       phase = 'prompting'
       let promptResult
@@ -842,6 +865,8 @@ export function runTurn({ project, prompt, sessionId, allowWrite, permissionMode
     stop: () => {
       if (settled) return
       stopped = true
+      // 先按 ACP 规范通知 CLI 取消这一轮，再结束进程；后台服务不会继续跑。
+      if (currentSessionId) send({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId: currentSessionId } })
       finish({ ok: false, stopped: true, error: '已停止这一轮。', sessionId: currentSessionId })
     },
     /** 本轮中切换权限档位：OpenCode 的审批由驱动逐次裁决，升降档都会对后续请求即时生效。 */

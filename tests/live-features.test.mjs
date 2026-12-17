@@ -18,6 +18,10 @@ const messageActions = await import('../src/live/messageActions.mjs').catch(() =
 const codeBlocks = await import('../src/live/codeBlocks.mjs').catch(() => ({}))
 const recentPrompts = await import('../src/live/recentPrompts.mjs').catch(() => ({}))
 const heartbeat = await import('../src/live/heartbeat.mjs').catch(() => ({}))
+const threadPage = await import('../node/lib/threadPage.mjs').catch(() => ({}))
+const historyPage = await import('../src/live/historyPage.mjs').catch(() => ({}))
+const chatMode = await import('../node/lib/chatMode.mjs').catch(() => ({}))
+const theme = await import('../src/theme.mjs').catch(() => ({}))
 
 test('skill markdown metadata returns a stable id, display name and description', () => {
   assert.equal(typeof skills.parseSkillMarkdown, 'function', 'parseSkillMarkdown export is missing')
@@ -412,4 +416,123 @@ test('stop escalation resends once and reconnects only when the socket is stale'
   assert.equal(heartbeat.stopEscalation({ busy: true, stale: true, retried: false }), 'reconnect')
   assert.equal(heartbeat.stopEscalation({ busy: true, stale: false, retried: false }), 'resend')
   assert.equal(heartbeat.stopEscalation({ busy: true, stale: false, retried: true }), 'wait')
+})
+
+test('history paging slices from the end and reports hasMore', () => {
+  assert.equal(typeof threadPage.sliceFromEnd, 'function', 'sliceFromEnd export is missing')
+  const items = Array.from({ length: 12 }, (_, index) => `m${index}`)
+  assert.deepEqual(threadPage.sliceFromEnd(items, { limit: 5, offset: 0 }), {
+    items: ['m7', 'm8', 'm9', 'm10', 'm11'],
+    page: { total: 12, offset: 0, limit: 5, hasMore: true },
+  })
+  assert.deepEqual(threadPage.sliceFromEnd(items, { limit: 10, offset: 5 }), {
+    items: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'],
+    page: { total: 12, offset: 5, limit: 7, hasMore: false },
+  })
+  assert.deepEqual(threadPage.sliceFromEnd(items, { limit: 5, offset: 2 }), {
+    items: ['m5', 'm6', 'm7', 'm8', 'm9'],
+    page: { total: 12, offset: 2, limit: 5, hasMore: true },
+  })
+  assert.deepEqual(threadPage.sliceFromEnd(items, { limit: 10, offset: 15 }), {
+    items: [],
+    page: { total: 12, offset: 15, limit: 0, hasMore: false },
+  })
+  assert.deepEqual(threadPage.sliceFromEnd(items, {}), {
+    items,
+    page: { total: 12, offset: 0, limit: 12, hasMore: false },
+  })
+  // 没有 limit 时 offset 不生效，保持旧行为
+  assert.deepEqual(threadPage.sliceFromEnd(items, { offset: 5 }).items, items)
+})
+
+test('history page merge prepends older messages and replaces on first page or session switch', () => {
+  assert.equal(typeof historyPage.mergeHistoryPage, 'function', 'mergeHistoryPage export is missing')
+  const current = {
+    sessionId: 's1',
+    messages: [{ id: 'b' }, { id: 'c' }],
+    page: { total: 4, offset: 0, limit: 2, hasMore: true },
+  }
+  const older = {
+    sessionId: 's1',
+    messages: [{ id: 'a' }, { id: 'b' }],
+    page: { total: 4, offset: 2, limit: 2, hasMore: false },
+  }
+  assert.deepEqual(
+    historyPage.mergeHistoryPage(current, older).messages.map((message) => message.id),
+    ['a', 'b', 'c'],
+  )
+  const first = { sessionId: 's1', messages: [{ id: 'c' }], page: { total: 4, offset: 0, limit: 1, hasMore: true } }
+  assert.deepEqual(
+    historyPage.mergeHistoryPage(current, first).messages.map((message) => message.id),
+    ['c'],
+  )
+  const other = { sessionId: 's2', messages: [{ id: 'x' }], page: { total: 1, offset: 0, limit: 1, hasMore: false } }
+  assert.deepEqual(
+    historyPage.mergeHistoryPage(current, other).messages.map((message) => message.id),
+    ['x'],
+  )
+})
+
+test('chat modes map to real driver modes and default to execute', () => {
+  assert.equal(typeof chatMode.normalizeChatMode, 'function', 'normalizeChatMode export is missing')
+  assert.equal(chatMode.normalizeChatMode(undefined), 'execute')
+  assert.equal(chatMode.normalizeChatMode('bogus'), 'execute')
+  assert.equal(chatMode.normalizeChatMode('plan'), 'plan')
+  assert.equal(chatMode.acpModeForChat('plan', 'full'), 'plan')
+  assert.equal(chatMode.acpModeForChat('qa', 'full'), 'dontAsk')
+  assert.equal(chatMode.acpModeForChat('execute', 'full'), 'fullAccess')
+  assert.equal(chatMode.acpModeForChat('execute', 'edits'), 'acceptEdits')
+  assert.equal(chatMode.opencodeModeForChat('execute', 'plan', ['build', 'plan']), 'build')
+  assert.equal(chatMode.opencodeModeForChat('plan', 'build', ['build', 'plan']), 'plan')
+  assert.equal(chatMode.opencodeModeForChat('qa', 'build', ['build', 'plan']), 'plan')
+  assert.equal(chatMode.opencodeModeForChat('execute', 'plan', ['plan']), 'plan')
+  assert.equal(chatMode.opencodeModeForChat('plan', 'build', ['build']), 'build')
+  assert.match(chatMode.promptForChatMode('plan', 'do it'), /^【模式：计划】[\s\S]*\n\ndo it$/)
+  assert.match(chatMode.promptForChatMode('qa', 'why'), /^【模式：问答】/)
+  assert.equal(chatMode.promptForChatMode('execute', 'plain'), 'plain')
+})
+
+test('theme ids normalize, apply to the root element and persist through the storage port', () => {
+  assert.equal(typeof theme.normalizeTheme, 'function', 'normalizeTheme export is missing')
+  assert.equal(theme.normalizeTheme('midnight'), 'midnight')
+  assert.equal(theme.normalizeTheme('paper'), 'paper')
+  assert.equal(theme.normalizeTheme('mist'), 'mist')
+  assert.ok(theme.THEME_COLORS.paper && theme.THEME_COLORS.mist)
+  assert.equal(theme.normalizeTheme('bogus'), 'field')
+  assert.equal(theme.normalizeTheme(undefined), 'field')
+
+  const meta = {
+    value: '',
+    setAttribute(name, value) {
+      if (name === 'content') this.value = value
+    },
+  }
+  const root = {
+    dataset: {},
+    querySelector: (selector) => (selector.includes('theme-color') ? meta : null),
+  }
+  assert.equal(theme.applyTheme(root, 'ember'), 'ember')
+  assert.equal(root.dataset.theme, 'ember')
+  assert.equal(meta.value, '#0e0a08')
+  assert.equal(theme.applyTheme(null, 'midnight'), 'midnight')
+
+  const store = new Map()
+  const storage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+  }
+  assert.equal(theme.loadTheme(storage), 'field')
+  theme.saveTheme(storage, 'midnight')
+  assert.equal(theme.loadTheme(storage), 'midnight')
+
+  const broken = {
+    getItem() {
+      throw new Error('denied')
+    },
+    setItem() {
+      throw new Error('denied')
+    },
+  }
+  assert.equal(theme.loadTheme(broken), 'field')
+  theme.saveTheme(broken, 'ember')
 })

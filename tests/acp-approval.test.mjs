@@ -446,6 +446,19 @@ test('ACP server bridge: allow, reject, reconnect pending ask, and stop', async 
     const reportText = socket.inbox.slice(from).filter((message) => message.type === 'turn:text').map((message) => message.text).join('')
     assert.match(reportText, /MODE:acceptEdits/)
 
+    // 计划 / 问答模式：真实下发到 ACP 会话模式
+    from = send({ type: 'chat:send', projectId, text: 'REPORT_MODE', requestId: 'req-chat-plan', model: 'fake-model', chatMode: 'plan' })
+    const planStart = await waitFrame(from, 'turn:start', (message) => message.requestId === 'req-chat-plan')
+    assert.equal(planStart.chatMode, 'plan')
+    await waitFrame(from, 'turn:done', (message) => message.requestId === 'req-chat-plan')
+    const planText = socket.inbox.slice(from).filter((message) => message.type === 'turn:text').map((message) => message.text).join('')
+    assert.match(planText, /MODE:plan/)
+
+    from = send({ type: 'chat:send', projectId, text: 'REPORT_MODE', requestId: 'req-chat-qa', model: 'fake-model', chatMode: 'qa' })
+    await waitFrame(from, 'turn:done', (message) => message.requestId === 'req-chat-qa')
+    const qaText = socket.inbox.slice(from).filter((message) => message.type === 'turn:text').map((message) => message.text).join('')
+    assert.match(qaText, /MODE:dontAsk/)
+
     // 9) 节点侧空间备注：保存、广播、持久化、清空
     from = send({ type: 'note:set', projectId, note: '  岑科 后端  ' })
     const noteEvent = await waitFrame(from, 'note', (message) => message.projectId === projectId)
@@ -489,6 +502,13 @@ test('ACP server bridge: allow, reject, reconnect pending ask, and stop', async 
     from = send({ type: 'thread:get', projectId, sessionId: 'gone-session' })
     const missingError = await waitFrame(from, 'error')
     assert.match(missingError.message, /找不到这个历史会话/)
+
+    // 历史会话分页：limit 只返回最近 N 条并带 page 元数据
+    from = send({ type: 'thread:get', projectId, sessionId: 'session-1', limit: 1, offset: 0 })
+    const pagedThread = await waitFrame(from, 'thread', (message) => message.projectId === projectId && message.thread?.page)
+    assert.equal(pagedThread.thread.page.total, 1)
+    assert.equal(pagedThread.thread.page.hasMore, false)
+    assert.equal(pagedThread.thread.messages.length, 1)
 
     socket.ws.send(JSON.stringify({ type: 'chat:stop', projectId }))
     const doneState = await waitFrame(0, 'turn:done', (message) => message.requestId === 'req-reconnect-state')

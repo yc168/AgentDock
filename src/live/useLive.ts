@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   LiveApproval,
+  LiveChatMode,
   LiveConfig,
   LiveMessage,
   LiveNode,
@@ -17,10 +18,12 @@ import type { DiffFile, ToastItem } from '../types'
 import { pushRecentPrompt } from './recentPrompts.mjs'
 import { reconnectSessionFor, runningProjectIds, threadBusy } from './reconnect.mjs'
 import { isConnectionStale, stopEscalation } from './heartbeat.mjs'
+import { mergeHistoryPage } from './historyPage.mjs'
 
 const NOTICE_KEY = 'cb-pocket-live-notices'
 const LEGACY_WRITE_KEY = 'cb-pocket-allow-write'
 const PERMISSION_KEY = 'cb-pocket-permission'
+const CHAT_MODE_KEY = 'cb-pocket-chat-mode'
 const HAPTIC_KEY = 'cb-pocket-haptics'
 const RECENT_KEY = 'cb-pocket-recent-prompts'
 
@@ -50,6 +53,16 @@ function loadPermissionMode(): LivePermissionMode {
   } catch {
     return 'ask'
   }
+}
+
+function loadChatMode(): LiveChatMode {
+  try {
+    const stored = localStorage.getItem(CHAT_MODE_KEY)
+    if (stored === 'execute' || stored === 'plan' || stored === 'qa') return stored
+  } catch {
+    /* ignore */
+  }
+  return 'execute'
 }
 
 function loadNotices(): LiveNotice[] {
@@ -117,6 +130,7 @@ export function useLive(config: LiveConfig) {
   const [notices, setNotices] = useState<LiveNotice[]>(loadNotices)
   const [busyByProject, setBusyByProject] = useState<Record<string, boolean>>({})
   const [permissionMode, setPermissionModeState] = useState<LivePermissionMode>(loadPermissionMode)
+  const [chatMode, setChatModeState] = useState<LiveChatMode>(loadChatMode)
   const [recentPrompts, setRecentPrompts] = useState<Record<string, string[]>>(loadRecentPrompts)
   const [haptics, setHapticsState] = useState(() => loadBool(HAPTIC_KEY, true))
   const [toast, setToast] = useState<ToastItem | null>(null)
@@ -167,6 +181,14 @@ export function useLive(config: LiveConfig) {
       /* ignore */
     }
   }, [permissionMode])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAT_MODE_KEY, chatMode)
+    } catch {
+      /* ignore */
+    }
+  }, [chatMode])
 
   useEffect(() => {
     try {
@@ -478,18 +500,7 @@ export function useLive(config: LiveConfig) {
           requestedSessionRef.current[projectId] = null
         }
         // 历史分页：offset>0 的页是更早的消息，拼到当前线程前面而不是整体替换。
-        let nextThread = thread
-        if (thread.page && thread.page.offset > 0) {
-          const current = threadsRef.current[projectId]
-          if (current && current.sessionId === thread.sessionId) {
-            const existing = new Set(current.messages.map((message) => message.id))
-            nextThread = {
-              ...current,
-              ...thread,
-              messages: [...thread.messages.filter((message) => !existing.has(message.id)), ...current.messages],
-            }
-          }
-        }
+        const nextThread = mergeHistoryPage(threadsRef.current[projectId], thread)
         loadedRef.current.add(projectId)
         threadsRef.current = { ...threadsRef.current, [projectId]: nextThread }
         setThreads((prev) => ({ ...prev, [projectId]: nextThread }))
@@ -853,10 +864,10 @@ export function useLive(config: LiveConfig) {
   )
 
   const requestThread = useCallback(
-    (projectId: string, sessionId?: string, page?: { limit: number; offset?: number }) => {
+    (projectId: string, sessionId?: string | null, page?: { limit: number; offset?: number }) => {
       loadedRef.current.add(projectId)
-      // 没显式指定时沿用这个项目上一次选中的历史会话，避免切走再回来丢掉已载入的历史。
-      const selected = sessionId !== undefined ? sessionId : requestedSessionRef.current[projectId] ?? null
+      // 没显式指定时沿用这个项目上一次选中的历史会话；显式 null 表示强制拉实时线程。
+      const selected = sessionId === undefined ? requestedSessionRef.current[projectId] ?? null : sessionId
       requestedSessionRef.current[projectId] = selected || null
       const socket = wsRef.current
       if (socket?.readyState === 1) {
@@ -885,7 +896,7 @@ export function useLive(config: LiveConfig) {
     (
       projectId: string,
       rawText: string,
-      options?: { permissionMode?: LivePermissionMode; model?: string; sessionId?: string },
+      options?: { permissionMode?: LivePermissionMode; chatMode?: LiveChatMode; model?: string; sessionId?: string },
     ) => {
       const text = rawText.trim()
       if (!text) return false
@@ -897,6 +908,7 @@ export function useLive(config: LiveConfig) {
         text: text.slice(0, 8000),
         requestId,
         permissionMode: mode,
+        chatMode: options?.chatMode ?? chatMode,
         allowWrite: mode !== 'ask',
         ...(options?.model ? { model: options.model } : {}),
         ...(options?.sessionId ? { sessionId: options.sessionId } : {}),
@@ -914,7 +926,7 @@ export function useLive(config: LiveConfig) {
       pendingRef.current.set(requestId, { timer, projectId })
       return true
     },
-    [rememberPrompt, sendFrame, setBusy, showToast],
+    [chatMode, rememberPrompt, sendFrame, setBusy, showToast],
   )
 
   const stopTurn = useCallback(
@@ -998,6 +1010,11 @@ export function useLive(config: LiveConfig) {
     },
     [sendFrame, trackPermissionRollback],
   )
+
+  const setChatMode = useCallback((mode: LiveChatMode) => {
+    if (mode !== 'execute' && mode !== 'plan' && mode !== 'qa') return
+    setChatModeState(mode)
+  }, [])
 
   const allowApprovalFull = useCallback(
     (id: string) => {
@@ -1200,6 +1217,7 @@ export function useLive(config: LiveConfig) {
     busyByProject,
     running,
     permissionMode,
+    chatMode,
     recentPrompts,
     haptics,
     toast,
@@ -1225,6 +1243,7 @@ export function useLive(config: LiveConfig) {
     markNoticeRead,
     markAllRead,
     setPermissionMode,
+    setChatMode,
     setHaptics: setHapticsState,
   }
 }

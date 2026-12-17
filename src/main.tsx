@@ -5,6 +5,10 @@ import '@fontsource-variable/noto-serif-sc'
 import '@fontsource-variable/jetbrains-mono'
 import './styles.css'
 import App from './App'
+import { applyTheme, loadTheme } from './theme.mjs'
+
+// 首屏渲染前应用已保存的主题，避免先闪一下默认配色。
+applyTheme(document.documentElement, loadTheme(typeof localStorage === 'undefined' ? null : localStorage))
 
 // Android 原生壳会在 User-Agent 里追加标记；已安装的 PWA 独立窗口（display-mode: standalone / iOS navigator.standalone）
 // 也视为「App 模式」：无条件使用全屏移动端布局，不展示桌面展台。

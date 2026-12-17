@@ -40,7 +40,7 @@ import { PermissionSheet } from '../PermissionSheet'
 import { permissionCopy } from '../permissionModes.mjs'
 import { groupSessionsByDay } from '../sessionGroups.mjs'
 import { useLongPress } from '../useLongPress'
-import type { LiveBlock, LiveProject, LiveSkill, LiveThread } from '../types'
+import type { LiveBlock, LiveChatMode, LiveProject, LiveSkill, LiveThread } from '../types'
 import type { LiveApi } from '../useLive'
 
 const EMPTY_PROMPTS = [
@@ -53,6 +53,12 @@ const EMPTY_PROMPTS = [
 // 历史会话分页：先只读最近 5 条，滑到顶部再每次加载 10 条更早的。
 const HISTORY_INITIAL = 5
 const HISTORY_STEP = 10
+
+const CHAT_MODE_OPTIONS: { id: LiveChatMode; label: string; title: string }[] = [
+  { id: 'plan', label: '计划', title: '计划模式：只分析并给出计划，不修改文件、不执行命令' },
+  { id: 'execute', label: '执行', title: '执行模式（默认）：按当前权限档位正常执行' },
+  { id: 'qa', label: '问答', title: '问答模式：只回答问题，不改文件；需要授权的操作会被拒绝' },
+]
 
 type MessageRole = 'user' | 'assistant'
 
@@ -201,7 +207,7 @@ export function LiveChat({
   onSelectProject: (projectId: string) => void
   onOpenPair: () => void
   focusSignal: number
-  seedPrompt?: { text: string; projectId: string; at: number } | null
+  seedPrompt?: { text: string; projectId: string; at: number; sessionId?: string } | null
   onSeedConsumed?: () => void
 }) {
   const thread = api.threads[project.id]
@@ -227,11 +233,15 @@ export function LiveChat({
   const [notedOnly, setNotedOnly] = useState(false)
   const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null)
   const [queued, setQueued] = useState<string | null>(null)
+  const [queuedGuide, setQueuedGuide] = useState(false)
+  const [busySendMode, setBusySendMode] = useState<'queue' | 'guide'>('queue')
   const [atBottom, setAtBottom] = useState(true)
   const [hasNewBelow, setHasNewBelow] = useState(false)
   const [loadingOlder, setLoadingOlder] = useState(false)
   const olderAnchorRef = useRef<{ height: number; top: number; count: number } | null>(null)
   const olderLoadingRef = useRef(false)
+  const suppressFollowRef = useRef(false)
+  const pagedLiveRef = useRef<string | null>(null)
   const nearBottomRef = useRef(true)
   const scrollRef = useRef<HTMLDivElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
@@ -261,6 +271,8 @@ export function LiveChat({
     setActionTarget(null)
     setLoadingSessionId(null)
     setQueued(null)
+    setQueuedGuide(false)
+    setBusySendMode('queue')
     nearBottomRef.current = true
     setAtBottom(true)
     setHasNewBelow(false)
@@ -296,6 +308,8 @@ export function LiveChat({
     setActionTarget(null)
     setLoadingSessionId(null)
     setQueued(null)
+    setQueuedGuide(false)
+    setBusySendMode('queue')
     nearBottomRef.current = true
     setAtBottom(true)
     setHasNewBelow(false)
@@ -317,8 +331,13 @@ export function LiveChat({
   }, [focusSignal])
 
   useEffect(() => {
-    if (!seedPrompt?.text || seedPrompt.projectId !== project.id) return
-    setDraft(seedPrompt.text)
+    if (!seedPrompt || seedPrompt.projectId !== project.id) return
+    if (!seedPrompt.text && !seedPrompt.sessionId) return
+    if (seedPrompt.sessionId) {
+      setLoadingSessionId(seedPrompt.sessionId)
+      api.requestThread(project.id, seedPrompt.sessionId, { limit: HISTORY_INITIAL, offset: 0 })
+    }
+    if (seedPrompt.text) setDraft(seedPrompt.text)
     onSeedConsumed?.()
     const timer = window.setTimeout(() => taRef.current?.focus(), 280)
     return () => window.clearTimeout(timer)
@@ -387,6 +406,17 @@ export function LiveChat({
     }
   }
 
+  const loadOlder = () => {
+    const el = scrollRef.current
+    const page = thread?.page
+    const sessionId = thread?.sessionId
+    if (!el || !thread?.history || !sessionId || !page?.hasMore || olderLoadingRef.current) return
+    olderLoadingRef.current = true
+    olderAnchorRef.current = { height: el.scrollHeight, top: el.scrollTop, count: messages.length }
+    setLoadingOlder(true)
+    api.requestThread(project.id, sessionId, { limit: HISTORY_STEP, offset: page.offset + page.limit })
+  }
+
   const onChatScroll = () => {
     const el = scrollRef.current
     if (!el) return
@@ -395,27 +425,24 @@ export function LiveChat({
     setAtBottom(near)
     if (near) setHasNewBelow(false)
     // 上滑到顶部：历史会话按页加载更早的消息，加载期间保持当前阅读位置。
-    if (
-      el.scrollTop < 48 &&
-      thread?.history &&
-      thread.page?.hasMore &&
-      thread.sessionId &&
-      !olderLoadingRef.current
-    ) {
-      olderLoadingRef.current = true
-      olderAnchorRef.current = { height: el.scrollHeight, top: el.scrollTop, count: messages.length }
-      setLoadingOlder(true)
-      api.requestThread(project.id, thread.sessionId, {
-        limit: HISTORY_STEP,
-        offset: thread.page.offset + thread.page.limit,
-      })
-    }
+    if (el.scrollTop < 48) loadOlder()
   }
 
-  // 新一页到达（或线程被替换）后复位加载态。
+  // 消息太少撑不满屏幕时没有滚动事件：自动补一页；顶部提示本身也可点击。
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || !thread?.history || !thread.page?.hasMore || loadingOlder) return
+    if (el.scrollHeight <= el.clientHeight + 8) loadOlder()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length, loadingOlder, thread?.page?.offset])
+
+  // 新一页到达（或线程被替换）后复位加载态；空页时清掉未消费的锚点，避免影响后续跟随。
   useEffect(() => {
     olderLoadingRef.current = false
     setLoadingOlder(false)
+    const anchor = olderAnchorRef.current
+    if (anchor && messages.length <= anchor.count) olderAnchorRef.current = null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.page?.offset, project.id])
 
   useEffect(() => {
@@ -427,6 +454,19 @@ export function LiveChat({
     return () => window.clearTimeout(timer)
   }, [loadingOlder])
 
+  // 续聊后线程从「历史」变为「实时」：拉一次完整线程，恢复被分页截掉的更早消息。
+  useEffect(() => {
+    if (!thread?.sessionId || !thread.page || thread.history || busy) return
+    if (pagedLiveRef.current === thread.sessionId) return
+    pagedLiveRef.current = thread.sessionId
+    api.requestThread(project.id, null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, project.id, thread?.history, thread?.page, thread?.sessionId])
+
+  useEffect(() => {
+    if (thread?.history) pagedLiveRef.current = null
+  }, [thread?.history, thread?.sessionId])
+
   // 前插更早消息会把视口往下推：按高度差回补 scrollTop，阅读位置不跳。
   useLayoutEffect(() => {
     const anchor = olderAnchorRef.current
@@ -435,11 +475,17 @@ export function LiveChat({
     olderAnchorRef.current = null
     if (messages.length <= anchor.count) return
     el.scrollTop = el.scrollHeight - anchor.height + anchor.top
+    // 前插历史不是“新内容”：抑制下一次跟随逻辑的“有新内容”角标。
+    suppressFollowRef.current = true
   }, [messages.length])
 
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
+    if (suppressFollowRef.current) {
+      suppressFollowRef.current = false
+      return
+    }
     // 只有用户本来就在底部附近时才跟随新输出；上翻阅读历史时不被拽回底部。
     if (!nearBottomRef.current) {
       setHasNewBelow(true)
@@ -480,13 +526,21 @@ export function LiveChat({
         return false
       }
       setQueued(text)
+      setQueuedGuide(busySendMode === 'guide')
       if (value === undefined) setDraft('')
       api.haptic(6)
-      api.showToast('已排队，本轮结束后自动发送', 'success')
+      if (busySendMode === 'guide') {
+        // 引导：打断当前轮次，turn:done 后由排队逻辑立即在同一会话发送。
+        api.showToast('已打断本轮，引导指令将立即发送', 'success')
+        api.stopTurn(project.id)
+      } else {
+        api.showToast('已排队，本轮结束后自动发送', 'success')
+      }
       return true
     }
     api.haptic(8)
     api.sendMessage(project.id, text, {
+      chatMode: api.chatMode,
       model: availableModels.includes(selectedModel) ? selectedModel : undefined,
       sessionId: thread?.history ? thread.sessionId || undefined : undefined,
     })
@@ -500,7 +554,9 @@ export function LiveChat({
     if (!queued || busy || !online || loadingSessionId) return
     const next = queued
     setQueued(null)
+    setQueuedGuide(false)
     const ok = api.sendMessage(project.id, next, {
+      chatMode: api.chatMode,
       model: availableModels.includes(selectedModel) ? selectedModel : undefined,
       sessionId: thread?.history ? thread.sessionId || undefined : undefined,
     })
@@ -516,6 +572,7 @@ export function LiveChat({
   const stopCurrent = () => {
     if (queued) {
       setQueued(null)
+      setQueuedGuide(false)
       api.showToast('已停止本轮并取消排队指令', 'warn')
     }
     api.haptic(14)
@@ -816,14 +873,20 @@ export function LiveChat({
         ) : (
           <>
             {thread?.history && thread.page && (thread.page.hasMore || loadingOlder) && (
-              <div className="chat-history-more" role="status">
+              <button
+                type="button"
+                className="chat-history-more"
+                onClick={loadOlder}
+                disabled={loadingOlder}
+                aria-label="加载更早的历史消息"
+              >
                 {loadingOlder ? <TypingDots /> : <ArrowUp size={12} strokeWidth={2.4} />}
                 <span>
                   {loadingOlder
                     ? '正在加载更早的消息…'
                     : `上滑加载更早消息 · 已显示最近 ${messages.length} / ${thread.page.total} 条`}
                 </span>
-              </div>
+              </button>
             )}
             <div className="chat-dayline">
               <span>
@@ -977,9 +1040,9 @@ export function LiveChat({
             <CornerDownRight size={13} strokeWidth={2.4} />
             <span
               className="composer-queue__label"
-              title={online ? '本轮结束后自动发送' : '节点恢复在线后自动发送'}
+              title={queuedGuide ? '已打断本轮，将立即发送' : online ? '本轮结束后自动发送' : '节点恢复在线后自动发送'}
             >
-              {online ? '排队 · 自动发送' : '排队 · 恢复后发送'}
+              {queuedGuide ? '引导 · 立即发送' : online ? '排队 · 自动发送' : '排队 · 恢复后发送'}
             </span>
             <span className="composer-queue__text" title={queued}>
               {snippet(queued, 60)}
@@ -990,6 +1053,7 @@ export function LiveChat({
               aria-label="取消排队指令"
               onClick={() => {
                 setQueued(null)
+                setQueuedGuide(false)
                 api.showToast('已取消排队指令')
               }}
             >
@@ -997,6 +1061,66 @@ export function LiveChat({
             </button>
           </div>
         )}
+        {busy && !queued && (
+          <div className="composer-busy-mode" role="radiogroup" aria-label="执行中的发送方式">
+            <span className="composer-busy-mode__label">发送方式</span>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={busySendMode === 'queue'}
+              className={`composer-mode ${busySendMode === 'queue' ? 'is-active' : ''}`}
+              onClick={() => {
+                setBusySendMode('queue')
+                api.haptic(6)
+              }}
+            >
+              排队
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={busySendMode === 'guide'}
+              className={`composer-mode ${busySendMode === 'guide' ? 'is-active' : ''}`}
+              title="打断当前轮次，立即在同一会话发送"
+              onClick={() => {
+                setBusySendMode('guide')
+                api.haptic(6)
+              }}
+            >
+              引导
+            </button>
+            <span className="composer-modes__note">
+              {busySendMode === 'guide' ? '回车将打断本轮并立即发送' : '回车排队，本轮结束后发送'}
+            </span>
+          </div>
+        )}
+        <div className="composer-modes" role="tablist" aria-label="对话模式">
+          {CHAT_MODE_OPTIONS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={api.chatMode === item.id}
+              className={`composer-mode ${api.chatMode === item.id ? 'is-active' : ''}`}
+              title={`${item.title}${busy ? '（本轮运行中，切换将在下一轮生效）' : ''}`}
+              onClick={() => {
+                api.setChatMode(item.id)
+                api.haptic(6)
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+          <span className="composer-modes__note">
+            {api.chatMode === 'plan'
+              ? '只分析 · 不改文件不执行'
+              : api.chatMode === 'qa'
+                ? '只回答 · 需要授权的操作会被拒绝'
+                : busy
+                  ? '本轮运行中，模式切换下一轮生效'
+                  : '默认执行模式'}
+          </span>
+        </div>
         <form className="composer" onSubmit={onSubmit}>
           <button
             type="button"

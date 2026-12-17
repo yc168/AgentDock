@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Cable,
   Check,
@@ -11,14 +11,18 @@ import {
   KeyRound,
   Laptop,
   Loader2,
+  Palette,
   RefreshCw,
+  Search,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Unlock,
   Unplug,
   Zap,
 } from 'lucide-react'
 import { Sheet, SheetClose, Stagger, Toggle } from '../../components/ui'
+import { ThemePicker } from '../../components/ThemePicker'
 import type { LiveConfig } from '../types'
 import { nodeLabel } from '../config'
 import { PermissionSheet } from '../PermissionSheet'
@@ -41,6 +45,11 @@ export function LiveMe({
 }) {
   const [unpairOpen, setUnpairOpen] = useState(false)
   const [permOpen, setPermOpen] = useState(false)
+  const [agentOpen, setAgentOpen] = useState(false)
+  const [modelOpen, setModelOpen] = useState(false)
+  const [prefsOpen, setPrefsOpen] = useState(false)
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
+  const [modelQuery, setModelQuery] = useState('')
   const [testing, setTesting] = useState(false)
   const [agentBusy, setAgentBusy] = useState<string | null>(null)
 
@@ -56,10 +65,29 @@ export function LiveMe({
         { id: 'codex', label: 'Codex', available: false },
         { id: 'opencode', label: 'OpenCode', available: false },
       ]
+  const currentModel = models.includes(api.node?.model ?? '') ? api.node?.model ?? '' : ''
+  const filteredModels = models.filter(
+    (model) => !modelQuery.trim() || model.toLowerCase().includes(modelQuery.trim().toLowerCase()),
+  )
   const sessions = useMemo(
     () => Object.values(api.threadMeta).filter((meta) => meta.sessionId).length,
     [api.threadMeta],
   )
+
+  useEffect(() => {
+    const onBack = (event: Event) => {
+      if (!agentOpen && !modelOpen && !prefsOpen && !appearanceOpen && !permOpen && !unpairOpen) return
+      event.preventDefault()
+      setAgentOpen(false)
+      setModelOpen(false)
+      setPrefsOpen(false)
+      setAppearanceOpen(false)
+      setPermOpen(false)
+      setUnpairOpen(false)
+    }
+    window.addEventListener('cb-back', onBack)
+    return () => window.removeEventListener('cb-back', onBack)
+  }, [agentOpen, appearanceOpen, modelOpen, permOpen, prefsOpen, unpairOpen])
 
   const testConnection = async () => {
     if (testing) return
@@ -89,15 +117,57 @@ export function LiveMe({
     })
   }
 
+  const chooseModel = (model: string) => {
+    api.haptic(6)
+    api.setModel(model)
+    api.showToast(`已切换默认模型到 ${model}`, 'success')
+    setModelOpen(false)
+  }
+
+  const toolButton = (
+    label: string,
+    icon: ReactNode,
+    onClick: () => void,
+    extraClass = '',
+  ) => (
+    <button
+      type="button"
+      className={`page-head__icon ${extraClass}`}
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        api.haptic(5)
+        onClick()
+      }}
+    >
+      {icon}
+    </button>
+  )
+
   return (
     <div className="screen me-screen">
       <Stagger delay={0}>
-        <header className="page-head">
+        <header className="page-head page-head--tools">
           <div>
             <span className="kicker">NODE / CONNECTION</span>
             <h1>我的节点</h1>
           </div>
-          <span className="page-head__ver">v{api.node?.version ?? __APP_VERSION__} · LIVE</span>
+          <div className="page-head__tools" role="toolbar" aria-label="节点快捷设置">
+            {toolButton('切换执行 Agent', <Cpu size={16} strokeWidth={2} />, () => setAgentOpen(true))}
+            {toolButton('切换执行模型', <Zap size={16} strokeWidth={2} />, () => setModelOpen(true))}
+            {toolButton(
+              '偏好设置',
+              api.permissionMode === 'full' ? <Unlock size={16} strokeWidth={2} /> : <SlidersHorizontal size={16} strokeWidth={2} />,
+              () => setPrefsOpen(true),
+              api.permissionMode === 'full' ? 'is-danger' : '',
+            )}
+            {toolButton(
+              '外观与更新',
+              <Palette size={16} strokeWidth={2} />,
+              () => setAppearanceOpen(true),
+              'page-head__icon--accent',
+            )}
+          </div>
         </header>
       </Stagger>
 
@@ -186,190 +256,6 @@ export function LiveMe({
         </section>
       </Stagger>
 
-      <Stagger delay={145}>
-        <div className="section-head section-head--prefs">
-          <div>
-            <span className="kicker">AGENT</span>
-            <h2>执行 Agent</h2>
-          </div>
-        </div>
-        <div className="settings-card">
-          <div className="setting-row">
-            <span className="setting-row__icon">
-              <Cpu size={17} strokeWidth={2} />
-            </span>
-            <div className="setting-row__text">
-              <b>当前驱动 · {agentLabel}</b>
-              <p>决定对话、审批与会话历史由哪个 CLI 执行；运行中不能切换。</p>
-            </div>
-          </div>
-          <div className="agent-picker" role="radiogroup" aria-label="选择执行 Agent">
-            {agents.map((item) => {
-              const active = item.id === currentAgent
-              const busy = agentBusy === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  className={`agent-option ${active ? 'is-active' : ''} ${item.available ? '' : 'is-missing'}`}
-                  disabled={Boolean(agentBusy) || !online}
-                  onClick={() => chooseAgent(item)}
-                >
-                  <span className="agent-option__head">
-                    <strong>{item.label}</strong>
-                    {busy ? (
-                      <Loader2 size={13} className="spin" />
-                    ) : active ? (
-                      <Check size={14} strokeWidth={2.8} />
-                    ) : null}
-                  </span>
-                  <span className="agent-option__meta">
-                    {active
-                      ? api.node?.cliReady
-                        ? '当前使用 · CLI 已就绪'
-                        : '当前使用 · CLI 未找到'
-                      : item.available
-                        ? '已检测到 CLI，可切换'
-                        : '未检测到 CLI'}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          <p className="agent-picker__hint">
-            切换后按当前驱动刷新工作空间、模型与会话历史；不同 Agent 的实时对话分别保留。新装 CLI 后点上方「刷新项目」可重新检测。
-          </p>
-        </div>
-      </Stagger>
-
-      <Stagger delay={155}>
-        <div className="settings-card">
-          <div className="setting-row">
-            <span className="setting-row__icon">
-              <RefreshCw size={17} strokeWidth={2} />
-            </span>
-            <div className="setting-row__text">
-              <b>应用更新</b>
-              <p>
-                当前 v{installedAppVersion()} · 节点 v{api.node?.version ?? '—'}；连接成功后会自动检查，有新版时下载并打开系统安装器。
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn btn--ink btn--sm"
-              onClick={() => {
-                void checkForAppUpdate({
-                  config,
-                  nodeVersion: api.node?.version,
-                  toast: api.showToast,
-                  force: true,
-                })
-              }}
-            >
-              检查更新
-            </button>
-          </div>
-        </div>
-      </Stagger>
-
-      <Stagger delay={160}>
-        <div className="section-head section-head--prefs">
-          <div>
-            <span className="kicker">MODEL</span>
-            <h2>执行模型</h2>
-          </div>
-        </div>
-        <div className="settings-card">
-          <div className="setting-row">
-            <span className="setting-row__icon">
-              <Zap size={17} strokeWidth={2} />
-            </span>
-            <div className="setting-row__text">
-              <b>默认模型</b>
-              <p>只影响新会话；对话页可按当前会话单独选择模型。</p>
-            </div>
-            <select
-              className="live-select"
-              value={models.includes(api.node?.model ?? '') ? api.node?.model : ''}
-              onChange={(event) => {
-                if (!event.target.value) return
-                api.setModel(event.target.value)
-                api.showToast(`已切换默认模型到 ${event.target.value}`)
-              }}
-              disabled={!models.length}
-              aria-label="选择默认模型"
-            >
-              {models.length ? (
-                models.map((model) => (
-                  <option key={model} value={model}>
-                    {model}
-                  </option>
-                ))
-              ) : (
-                <option value="">{agentLabel} 默认模型</option>
-              )}
-            </select>
-          </div>
-        </div>
-      </Stagger>
-
-      <Stagger delay={200}>
-        <div className="section-head section-head--prefs">
-          <div>
-            <span className="kicker">PREFERENCES</span>
-            <h2>偏好设置</h2>
-          </div>
-        </div>
-        <div className="settings-card">
-          <div className="setting-row">
-            <span className={`setting-row__icon ${api.permissionMode === 'full' ? 'is-danger' : ''}`}>
-              {api.permissionMode === 'full' ? (
-                <Unlock size={17} strokeWidth={2} />
-              ) : api.permissionMode === 'edits' ? (
-                <ShieldAlert size={17} strokeWidth={2} />
-              ) : (
-                <ShieldCheck size={17} strokeWidth={2} />
-              )}
-            </span>
-            <div className="setting-row__text">
-              <b>操作权限</b>
-              <p>{permission.stepMeta}。点击右侧切换档位。</p>
-            </div>
-            <button
-              type="button"
-              className={`permission-current permission-current--${api.permissionMode}`}
-              onClick={() => {
-                api.haptic(6)
-                setPermOpen(true)
-              }}
-              aria-label={`切换操作权限，当前${permission.label}`}
-            >
-              {permission.label}
-              <ChevronRight size={14} strokeWidth={2.4} />
-            </button>
-          </div>
-          <div className="setting-row">
-            <span className="setting-row__icon">
-              <Zap size={17} strokeWidth={2} />
-            </span>
-            <div className="setting-row__text">
-              <b>触感反馈</b>
-              <p>按钮、审批与停止操作时给出轻微震动。</p>
-            </div>
-            <Toggle
-              checked={api.haptics}
-              label="触感反馈"
-              onChange={(value) => {
-                api.setHaptics(value)
-                if (value) api.haptic(8)
-              }}
-            />
-          </div>
-        </div>
-      </Stagger>
-
       <Stagger delay={240}>
         <section className="security-note">
           <span className="security-note__icon">
@@ -449,6 +335,218 @@ export function LiveMe({
           真实节点模式 · 同一 Wi-Fi 直连
         </p>
       </Stagger>
+
+      {/* 头部小图标对应的弹窗：Agent / 模型 / 偏好 / 外观与更新 */}
+      <Sheet open={agentOpen} onClose={() => setAgentOpen(false)} title="执行 Agent">
+        <div className="sheet__head">
+          <div>
+            <span className="kicker">AGENT</span>
+            <h3>执行 Agent</h3>
+          </div>
+          <SheetClose onClick={() => setAgentOpen(false)} />
+        </div>
+        <div className="agent-picker" role="radiogroup" aria-label="选择执行 Agent">
+          {agents.map((item) => {
+            const active = item.id === currentAgent
+            const busy = agentBusy === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`agent-option ${active ? 'is-active' : ''} ${item.available ? '' : 'is-missing'}`}
+                disabled={Boolean(agentBusy) || !online}
+                onClick={() => chooseAgent(item)}
+              >
+                <span className="agent-option__head">
+                  <strong>{item.label}</strong>
+                  {busy ? (
+                    <Loader2 size={13} className="spin" />
+                  ) : active ? (
+                    <Check size={14} strokeWidth={2.8} />
+                  ) : null}
+                </span>
+                <span className="agent-option__meta">
+                  {active
+                    ? api.node?.cliReady
+                      ? '当前使用 · CLI 已就绪'
+                      : '当前使用 · CLI 未找到'
+                    : item.available
+                      ? '已检测到 CLI，可切换'
+                      : '未检测到 CLI'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="agent-picker__hint">
+          切换后按当前驱动刷新工作空间、模型与会话历史；不同 Agent 的实时对话分别保留。新装 CLI 后点设备卡上的「刷新项目」可重新检测。
+        </p>
+      </Sheet>
+
+      <Sheet open={modelOpen} onClose={() => setModelOpen(false)} title="执行模型">
+        <div className="sheet__head">
+          <div>
+            <span className="kicker">MODEL / {String(models.length).padStart(2, '0')}</span>
+            <h3>默认模型</h3>
+          </div>
+          <SheetClose onClick={() => setModelOpen(false)} />
+        </div>
+        <p className="live-confirm">只影响新会话；对话页可按当前会话单独选择模型。</p>
+        {models.length > 8 && (
+          <label className="live-picker-search">
+            <Search size={15} />
+            <input
+              value={modelQuery}
+              onChange={(event) => setModelQuery(event.target.value)}
+              placeholder="搜索模型，例如 deepseek、glm、free"
+              aria-label="搜索模型"
+            />
+          </label>
+        )}
+        {models.length > 0 ? (
+          <div className="thread-list live-model-list">
+            {filteredModels.map((model) => {
+              const active = model === currentModel
+              return (
+                <button
+                  key={model}
+                  type="button"
+                  className={`thread-item ${active ? 'is-active' : ''}`}
+                  onClick={() => chooseModel(model)}
+                >
+                  <Cpu size={16} className="thread-item__history-icon" />
+                  <span className="thread-item__body">
+                    <span className="thread-item__top">
+                      <strong className="live-model-name">{model}</strong>
+                    </span>
+                    <span className="thread-item__preview">{active ? '当前默认模型' : `由 ${agentLabel} 执行`}</span>
+                  </span>
+                  {active && (
+                    <span className="thread-item__check">
+                      <Check size={14} strokeWidth={2.8} />
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+            {filteredModels.length === 0 && (
+              <div className="live-picker-empty">
+                <Search size={22} />
+                <strong>没有匹配的模型</strong>
+                <span>换个关键词试试。</span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="live-picker-empty">
+            <Cpu size={22} />
+            <strong>暂时无法读取 CLI 模型清单</strong>
+            <span>此轮由 {agentLabel} CLI 自行选默认模型；修复模型清单读取后可重新选择。</span>
+          </div>
+        )}
+        <p className="sheet__foot">模型列表从桌面 {agentLabel} CLI 读取。</p>
+      </Sheet>
+
+      <Sheet open={prefsOpen} onClose={() => setPrefsOpen(false)} title="偏好设置">
+        <div className="sheet__head">
+          <div>
+            <span className="kicker">PREFERENCES</span>
+            <h3>偏好设置</h3>
+          </div>
+          <SheetClose onClick={() => setPrefsOpen(false)} />
+        </div>
+        <div className="settings-card">
+          <div className="setting-row">
+            <span className={`setting-row__icon ${api.permissionMode === 'full' ? 'is-danger' : ''}`}>
+              {api.permissionMode === 'full' ? (
+                <Unlock size={17} strokeWidth={2} />
+              ) : api.permissionMode === 'edits' ? (
+                <ShieldAlert size={17} strokeWidth={2} />
+              ) : (
+                <ShieldCheck size={17} strokeWidth={2} />
+              )}
+            </span>
+            <div className="setting-row__text">
+              <b>操作权限</b>
+              <p>{permission.stepMeta}。点击右侧切换档位。</p>
+            </div>
+            <button
+              type="button"
+              className={`permission-current permission-current--${api.permissionMode}`}
+              onClick={() => {
+                api.haptic(6)
+                setPermOpen(true)
+              }}
+              aria-label={`切换操作权限，当前${permission.label}`}
+            >
+              {permission.label}
+              <ChevronRight size={14} strokeWidth={2.4} />
+            </button>
+          </div>
+          <div className="setting-row">
+            <span className="setting-row__icon">
+              <Zap size={17} strokeWidth={2} />
+            </span>
+            <div className="setting-row__text">
+              <b>触感反馈</b>
+              <p>按钮、审批与停止操作时给出轻微震动。</p>
+            </div>
+            <Toggle
+              checked={api.haptics}
+              label="触感反馈"
+              onChange={(value) => {
+                api.setHaptics(value)
+                if (value) api.haptic(8)
+              }}
+            />
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={appearanceOpen} onClose={() => setAppearanceOpen(false)} title="外观与更新">
+        <div className="sheet__head">
+          <div>
+            <span className="kicker">APPEARANCE / UPDATE</span>
+            <h3>外观与更新</h3>
+          </div>
+          <SheetClose onClick={() => setAppearanceOpen(false)} />
+        </div>
+        <div className="settings-card settings-card--theme">
+          <ThemePicker />
+        </div>
+        <div className="settings-card">
+          <div className="setting-row">
+            <span className="setting-row__icon">
+              <RefreshCw size={17} strokeWidth={2} />
+            </span>
+            <div className="setting-row__text">
+              <b>应用更新</b>
+              <p>
+                当前 v{installedAppVersion()} · 节点 v{api.node?.version ?? '—'}；连接成功后会自动检查，有新版时下载并打开系统安装器。
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn--ink btn--sm"
+              onClick={() => {
+                void checkForAppUpdate({
+                  config,
+                  nodeVersion: api.node?.version,
+                  toast: api.showToast,
+                  force: true,
+                })
+              }}
+            >
+              检查更新
+            </button>
+          </div>
+        </div>
+        <p className="sheet__foot">
+          节点 v{api.node?.version ?? '—'} · 当前 App v{installedAppVersion()}
+        </p>
+      </Sheet>
 
       <PermissionSheet
         open={permOpen}

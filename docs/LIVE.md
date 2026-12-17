@@ -66,6 +66,7 @@ npm.cmd run node        # 等价于 node node/server.mjs
 | `CB_CLI` | 自动查找 | CodeBuddy CLI 入口 |
 | `CB_CLIENT_DB` | `~/.codebuddy/codebuddy.db` | CodeBuddy 客户端数据库（空间来源） |
 | `CB_ASK_TIMEOUT_MS` | `600000`（10 分钟） | 操作确认超时，超时自动拒绝 |
+| `CB_PAIR_CODE` | 每次启动随机 | 固定 6 位配对码（也可用 `--pair-code=123456`）；仅建议在可信环境使用 |
 
 启动后终端会打印：
 
@@ -246,7 +247,7 @@ npm.cmd run dev         # 5173；vite 已把 /api 与 /ws 代理到 127.0.0.1:87
 - 页面来自 APK 内置 assets，虚拟源站为 `http://appassets.androidplatform.net/`（用 http 而不是 https，避免 WebView 把局域网 `ws://` 当作混合内容拦截）。
 - `AndroidManifest.xml`：`usesCleartextTraffic="true"`，权限 `INTERNET`、`ACCESS_NETWORK_STATE`、`VIBRATE`。
 - 配对时必须显式填写电脑地址；`adb reverse tcp:8787 tcp:8787` 时可用 `http://127.0.0.1:8787` 测试。
-- 产物：`release/AgentDock-v1.0.0.apk`（`dev.codebuddy.pocket`，minSdk 26 / targetSdk 34）。
+- 产物：`release/AgentDock-v1.0.8.apk`（`dev.codebuddy.pocket`，minSdk 26 / targetSdk 34）。
 
 ---
 

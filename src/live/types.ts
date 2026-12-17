@@ -148,4 +148,7 @@ export type LiveStatus = 'connecting' | 'online' | 'offline' | 'unauthorized'
 /** ask=每次询问（默认）、edits=自动接受编辑、full=完全访问（跳过全部确认） */
 export type LivePermissionMode = 'ask' | 'edits' | 'full'
 
+/** 对话三模式：执行（默认）/ 计划（只分析）/ 问答（只回答） */
+export type LiveChatMode = 'execute' | 'plan' | 'qa'
+
 export type LiveTab = 'home' | 'projects' | 'chat' | 'inbox' | 'me'

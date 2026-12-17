@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { Stagger, Toggle } from '../components/ui'
+import { ThemePicker } from '../components/ThemePicker'
 import type { BuddyApi } from '../hooks/useBuddy'
 import type { Settings } from '../types'
 
@@ -188,6 +189,9 @@ export function MeScreen({ api, onOpenPair }: { api: BuddyApi; onOpenPair: () =>
               </div>
             )
           })}
+        </div>
+        <div className="settings-card settings-card--theme">
+          <ThemePicker />
         </div>
       </Stagger>
 
