@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_bg">#0B0D0B</color>
+    <color name="ic_launcher_background">#0B0D0B</color>
+    <color name="brand_lime">#D6F25B</color>
+    <color name="brand_lime_deep">#B9DC36</color>
+    <color name="brand_ink">#131806</color>
+</resources>

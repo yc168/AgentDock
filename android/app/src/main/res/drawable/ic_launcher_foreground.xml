@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 青柠圆角方块（位于 66dp 安全区内） -->
+    <path
+        android:fillColor="#D6F25B"
+        android:pathData="M43,30 H65 A13,13 0 0 1 78,43 V65 A13,13 0 0 1 65,78 H43 A13,13 0 0 1 30,65 V43 A13,13 0 0 1 43,30 Z" />
+
+    <!-- 终端提示符 >_ -->
+    <path
+        android:pathData="M40.5,43 L49.5,54 L40.5,65"
+        android:strokeColor="#131806"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M53,65 H68"
+        android:strokeColor="#131806"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round" />
+</vector>

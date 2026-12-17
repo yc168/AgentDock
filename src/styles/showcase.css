@@ -1,0 +1,601 @@
+/* ==========================================================================
+   Desktop showcase, device frame, responsive breakpoints
+   ========================================================================== */
+
+.fake-status {
+  display: none;
+}
+
+/* ------------------------------- Left panel ------------------------------- */
+
+.stage-left,
+.stage-right {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.stage-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 36px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #1a1e15;
+}
+
+.stage-eyebrow {
+  display: inline-block;
+  margin-bottom: 16px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #c24d25;
+}
+
+.stage-title {
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 3.6vw, 54px);
+  font-weight: 900;
+  line-height: 1.24;
+  letter-spacing: -0.01em;
+  color: #13160f;
+}
+
+.stage-title span {
+  position: relative;
+  display: inline-block;
+  padding: 0 4px;
+  background: linear-gradient(transparent 64%, rgba(214, 242, 91, 0.85) 64%, rgba(214, 242, 91, 0.85) 94%, transparent 94%);
+}
+
+.stage-lead {
+  max-width: 322px;
+  margin: 22px 0 28px;
+  font-size: 14px;
+  line-height: 1.88;
+  color: #4d5145;
+}
+
+.stage-features {
+  border-top: 1px solid rgba(17, 20, 15, 0.14);
+}
+
+.stage-features li {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(17, 20, 15, 0.14);
+}
+
+.stage-features li > span {
+  flex: none;
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #c24d25;
+}
+
+.stage-features b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #14170f;
+}
+
+.stage-features p {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #64685a;
+}
+
+.stage-left__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #8a8c7b;
+}
+
+/* --------------------------------- Device -------------------------------- */
+
+.device-wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.device {
+  position: relative;
+  width: 432px;
+  height: min(892px, calc(100dvh - 36px));
+  min-height: 560px;
+  padding: 10px;
+  border-radius: 56px;
+  background: linear-gradient(155deg, #363a31 0%, #0d0f0c 38%, #060706 68%, #24271f 100%);
+  box-shadow:
+    0 70px 100px -46px rgba(34, 31, 16, 0.6),
+    0 34px 54px -34px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.65);
+}
+
+.device::before,
+.device::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #23261f, #0c0e0b);
+}
+
+.device::before {
+  left: -3px;
+  top: 148px;
+  height: 66px;
+  box-shadow: 0 84px 0 0 #14161a, 0 84px 0 0 #14161a;
+}
+
+.device::after {
+  right: -3px;
+  top: 190px;
+  height: 96px;
+}
+
+.device .app {
+  width: 100%;
+  height: 100%;
+  border-radius: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.fake-status {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 13px 27px 0 31px;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.fake-status__time {
+  min-width: 54px;
+}
+
+.fake-status__island {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 108px;
+  height: 29px;
+  border-radius: 999px;
+  background: #030403;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.045);
+  transform: translateX(-50%);
+}
+
+.fake-status__island::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #2c3a4e, #0a0d12 62%);
+  transform: translateY(-50%);
+}
+
+.fake-status__icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ------------------------------- Right panel ------------------------------ */
+
+.stage-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-card {
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid rgba(17, 20, 15, 0.12);
+  background: rgba(255, 255, 255, 0.54);
+  box-shadow: 0 26px 44px -34px rgba(40, 36, 20, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.guide-card__kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #c24d25;
+}
+
+.guide-card h2 {
+  margin: 5px 0 12px;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 800;
+  color: #13160f;
+}
+
+.guide-list li {
+  display: flex;
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid rgba(17, 20, 15, 0.1);
+}
+
+.guide-list li > span {
+  flex: none;
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: #83866f;
+}
+
+.guide-list p {
+  font-size: 12px;
+  line-height: 1.68;
+  color: #55594c;
+}
+
+.guide-list b {
+  color: #11140f;
+  font-weight: 700;
+}
+
+.swatch-card {
+  padding: 11px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(17, 20, 15, 0.12);
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.swatch-card__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+}
+
+.swatch-card__row + .swatch-card__row {
+  border-top: 1px solid rgba(17, 20, 15, 0.08);
+}
+
+.swatch-card__row i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+
+.swatch-card__row span {
+  flex: 1;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2d3128;
+}
+
+.swatch-card__row code {
+  font-size: 9.5px;
+  color: #7a7d6c;
+}
+
+.stage-note {
+  padding: 2px 4px 0;
+}
+
+.stage-note > span {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #8b8c7c;
+}
+
+.stage-note p {
+  margin-top: 5px;
+  font-size: 11.5px;
+  line-height: 1.72;
+  color: #6b6e5f;
+}
+
+.stage-note code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(17, 20, 15, 0.07);
+  color: #2d3128;
+  font-size: 10px;
+}
+
+/* ------------------------------- Breakpoints ------------------------------ */
+
+@media (max-width: 1160px) {
+  .stage {
+    grid-template-columns: minmax(220px, 300px) 432px;
+    gap: clamp(24px, 4vw, 52px);
+  }
+
+  .stage-right {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) and (min-width: 881px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 24px;
+    padding: 18px 24px;
+  }
+
+  .stage-left {
+    max-width: 300px;
+  }
+
+  .device {
+    width: 408px;
+  }
+
+  .stage-features li {
+    padding: 10px 0;
+  }
+
+  .stage-lead {
+    margin: 16px 0 20px;
+  }
+
+  .stage-brand {
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-height: 800px) and (min-width: 881px) {
+  .stage-brand {
+    margin-bottom: 20px;
+  }
+
+  .stage-lead {
+    margin: 14px 0 16px;
+    line-height: 1.75;
+  }
+
+  .stage-features li {
+    padding: 9px 0;
+  }
+
+  .stage-left__foot {
+    margin-top: 16px;
+  }
+
+  .guide-card {
+    padding: 16px;
+  }
+
+  .guide-list li {
+    padding: 8px 0;
+  }
+
+  .swatch-card__row {
+    padding: 5px 0;
+  }
+}
+
+/* ------------------------------- Mobile full ------------------------------ */
+
+@media (max-width: 880px) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background: var(--bg);
+  }
+
+  body {
+    overflow: hidden;
+  }
+
+  .stage {
+    display: block;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .stage::before,
+  .stage-left,
+  .stage-right {
+    display: none;
+  }
+
+  .device-wrap {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .device {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    background: var(--bg);
+    box-shadow: none;
+  }
+
+  .device::before,
+  .device::after {
+    display: none;
+  }
+
+  .device .app {
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .fake-status {
+    display: none;
+  }
+
+  .toast {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (max-width: 380px) {
+  .screen {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .hscroll,
+  .chip-row {
+    margin-left: -16px;
+    margin-right: -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .hero-title {
+    font-size: 29px;
+  }
+
+  .pcard {
+    width: 140px;
+  }
+
+  .node-pill {
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .chat-head {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* ------------------------ Safe-area + desktop offsets --------------------- */
+
+.screen {
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+}
+
+.chat-head {
+  padding-top: calc(13px + env(safe-area-inset-top, 0px));
+}
+
+@media (min-width: 881px) {
+  .detail-overlay {
+    top: 46px;
+  }
+
+  .voice-layer {
+    top: 46px;
+  }
+
+  .toast {
+    top: 54px;
+  }
+}
+
+/* --------------------------- Native shell (Android) ----------------------- */
+/* html.is-app 由 src/main.tsx 在检测到 AgentDockApp UA 或 PWA 独立窗口时添加：
+   无条件使用全屏移动端布局，不展示桌面展台，也不为假状态栏留偏移。 */
+
+html.is-app,
+html.is-app body,
+html.is-app #root {
+  height: 100%;
+  background: var(--bg);
+}
+
+html.is-app body {
+  overflow: hidden;
+}
+
+html.is-app .stage {
+  display: block;
+  height: 100dvh;
+  min-height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+html.is-app .stage::before,
+html.is-app .stage-left,
+html.is-app .stage-right {
+  display: none;
+}
+
+html.is-app .device-wrap {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html.is-app .device {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+}
+
+html.is-app .device::before,
+html.is-app .device::after {
+  display: none;
+}
+
+html.is-app .device .app {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+html.is-app .fake-status {
+  display: none;
+}
+
+html.is-app .detail-overlay,
+html.is-app .voice-layer {
+  top: 0;
+}
+
+html.is-app .toast {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+}

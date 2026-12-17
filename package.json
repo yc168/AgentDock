@@ -1,0 +1,36 @@
+{
+  "name": "agentdock",
+  "private": true,
+  "version": "1.0.1",
+  "type": "module",
+  "description": "AgentDock — 手机上的编码 Agent 指挥舱（CodeBuddy / Codex / OpenCode，真实局域网节点 + 高保真原型）",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "node": "node node/server.mjs",
+    "smoke": "node scripts/smoke-live.mjs",
+    "smoke:approval": "node --test tests/acp-approval.test.mjs",
+    "test:unit": "node --test tests/*.test.mjs",
+    "sync:android": "node scripts/sync-android.mjs",
+    "build:apk": "node scripts/build-apk.mjs",
+    "build:apk:debug": "node scripts/build-apk.mjs --debug"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
+    "@fontsource-variable/noto-serif-sc": "^5.3.2",
+    "lucide-react": "^1.92.0",
+    "qrcode-terminal": "^0.12.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}
